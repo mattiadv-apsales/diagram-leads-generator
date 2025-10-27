@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lead Scraper Pro - System Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            min-height: 100vh;
+            padding: 60px 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(220, 38, 38, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(220, 38, 38, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 80px;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 4em;
+            font-weight: 900;
+            background: linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: glow 3s ease-in-out infinite;
+        }
+
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(0 0 20px rgba(220, 38, 38, 0.5)); }
+            50% { filter: drop-shadow(0 0 40px rgba(220, 38, 38, 0.8)); }
+        }
+
+        .header .subtitle {
+            font-size: 1.5em;
+            color: #999;
+            font-weight: 300;
+            letter-spacing: 2px;
+        }
+
+        /* DIAGRAMMA VISUALE */
+        .visual-diagram {
+            background: linear-gradient(135deg, #1a1a1a 0%, #111 100%);
+            border: 2px solid #333;
+            border-radius: 30px;
+            padding: 60px;
+            margin-bottom: 80px;
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .visual-diagram::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%);
+        }
+
+        .diagram-title {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 900;
+            color: #dc2626;
+            margin-bottom: 60px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .flow-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .flow-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            width: 100%;
+            position: relative;
+        }
+
+        .flow-box {
+            background: linear-gradient(135deg, #1a0505 0%, #0a0a0a 100%);
+            border: 3px solid #dc2626;
+            border-radius: 20px;
+            padding: 30px;
+            min-width: 280px;
+            position: relative;
+            box-shadow: 
+                0 10px 40px rgba(220, 38, 38, 0.3),
+                inset 0 2px 10px rgba(255, 255, 255, 0.05);
+            transition: all 0.3s;
+            animation: fadeIn 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes fadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .flow-box {
+            transform: translateY(20px);
+        }
+
+        .flow-box:hover {
+            transform: translateY(-10px);
+            box-shadow: 
+                0 20px 60px rgba(220, 38, 38, 0.5),
+                inset 0 2px 20px rgba(255, 255, 255, 0.1);
+            border-color: #ef4444;
+        }
+
+        .flow-box::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: 20px;
+            right: 20px;
+            height: 3px;
+            background: linear-gradient(90deg, transparent 0%, #dc2626 50%, transparent 100%);
+        }
+
+        .box-icon {
+            font-size: 3em;
+            text-align: center;
+            margin-bottom: 15px;
+            filter: drop-shadow(0 0 20px rgba(220, 38, 38, 0.5));
+        }
+
+        .box-title {
+            text-align: center;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #dc2626;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .box-subtitle {
+            text-align: center;
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 15px;
+        }
+
+        .box-stats {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .stat-badge {
+            background: rgba(220, 38, 38, 0.2);
+            border: 1px solid #dc2626;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.75em;
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        .arrow-vertical {
+            font-size: 4em;
+            color: #dc2626;
+            text-align: center;
+            animation: bounce 2s infinite;
+            filter: drop-shadow(0 0 20px rgba(220, 38, 38, 0.6));
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-15px); }
+            60% { transform: translateY(-8px); }
+        }
+
+        .arrow-horizontal {
+            font-size: 3em;
+            color: #dc2626;
+            filter: drop-shadow(0 0 20px rgba(220, 38, 38, 0.6));
+        }
+
+        .parallel-container {
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .merge-arrow {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            color: #dc2626;
+            font-size: 2.5em;
+        }
+
+        .flow-box.wide {
+            min-width: 400px;
+        }
+
+        .flow-box.final {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            border-color: #fff;
+            box-shadow: 
+                0 20px 60px rgba(220, 38, 38, 0.6),
+                inset 0 2px 20px rgba(255, 255, 255, 0.2);
+        }
+
+        .flow-box.final .box-title,
+        .flow-box.final .box-subtitle {
+            color: #fff;
+        }
+
+        .flow-box.final .stat-badge {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: #fff;
+            color: #fff;
+        }
+
+        .metrics-inline {
+            display: flex;
+            justify-content: space-around;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(220, 38, 38, 0.3);
+        }
+
+        .metric-inline {
+            text-align: center;
+        }
+
+        .metric-value-inline {
+            font-size: 1.8em;
+            font-weight: 900;
+            color: #dc2626;
+        }
+
+        .metric-label-inline {
+            font-size: 0.75em;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        /* TIMELINE STEPS */
+        .timeline-section {
+            margin-top: 80px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 900;
+            color: #dc2626;
+            margin-bottom: 60px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .timeline {
+            position: relative;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, 
+                transparent 0%,
+                #dc2626 10%,
+                #dc2626 90%,
+                transparent 100%
+            );
+            transform: translateX(-50%);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 80px;
+            animation: slideIn 0.8s ease-out forwards;
+            opacity: 0;
+        }
+
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .timeline-item:nth-child(odd) {
+            padding-right: 50%;
+            padding-left: 0;
+            transform: translateX(-50px);
+        }
+
+        .timeline-item:nth-child(even) {
+            padding-left: 50%;
+            padding-right: 0;
+            transform: translateX(50px);
+        }
+
+        .timeline-item:nth-child(1) { animation-delay: 0.1s; }
+        .timeline-item:nth-child(2) { animation-delay: 0.3s; }
+        .timeline-item:nth-child(3) { animation-delay: 0.5s; }
+        .timeline-item:nth-child(4) { animation-delay: 0.7s; }
+        .timeline-item:nth-child(5) { animation-delay: 0.9s; }
+        .timeline-item:nth-child(6) { animation-delay: 1.1s; }
+
+        .timeline-marker {
+            position: absolute;
+            left: 50%;
+            top: 30px;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            border: 4px solid #0a0a0a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            font-weight: 900;
+            box-shadow: 
+                0 0 30px rgba(220, 38, 38, 0.6),
+                inset 0 2px 10px rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        .timeline-content {
+            background: linear-gradient(135deg, #1a1a1a 0%, #111 100%);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8);
+            position: relative;
+        }
+
+        .timeline-content::before {
+            content: '';
+            position: absolute;
+            top: 30px;
+            width: 30px;
+            height: 3px;
+            background: #dc2626;
+        }
+
+        .timeline-item:nth-child(odd) .timeline-content::before {
+            right: -30px;
+        }
+
+        .timeline-item:nth-child(even) .timeline-content::before {
+            left: -30px;
+        }
+
+        .timeline-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .timeline-icon {
+            font-size: 2.5em;
+            filter: drop-shadow(0 0 15px rgba(220, 38, 38, 0.5));
+        }
+
+        .timeline-title {
+            font-size: 1.8em;
+            font-weight: 800;
+            color: #dc2626;
+            text-transform: uppercase;
+        }
+
+        .timeline-description {
+            color: #aaa;
+            font-size: 1em;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .timeline-details {
+            background: rgba(220, 38, 38, 0.05);
+            border-left: 4px solid #dc2626;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .timeline-code {
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #0f0;
+            margin-top: 15px;
+            overflow-x: auto;
+        }
+
+        @media (max-width: 1200px) {
+            .parallel-container {
+                flex-direction: column;
+            }
+            
+            .arrow-horizontal {
+                transform: rotate(90deg);
+            }
+
+            .timeline::before {
+                left: 30px;
+            }
+
+            .timeline-marker {
+                left: 30px;
+            }
+
+            .timeline-item:nth-child(odd),
+            .timeline-item:nth-child(even) {
+                padding-left: 100px;
+                padding-right: 0;
+            }
+
+            .timeline-item:nth-child(odd) .timeline-content::before,
+            .timeline-item:nth-child(even) .timeline-content::before {
+                left: -30px;
+                right: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5em;
+            }
+
+            .visual-diagram {
+                padding: 30px 20px;
+            }
+
+            .flow-box {
+                min-width: 100%;
+            }
+
+            .diagram-title,
+            .section-title {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>⚡ LEAD SCRAPER PRO</h1>
+            <div class="subtitle">SYSTEM ARCHITECTURE & WORKFLOW</div>
+        </div>
+
+        <!-- DIAGRAMMA VISUALE -->
+        <div class="visual-diagram">
+            <div class="diagram-title">📊 VISUAL FLOW DIAGRAM</div>
+            
+            <div class="flow-container">
+                <!-- INPUT -->
+                <div class="flow-row">
+                    <div class="flow-box" style="animation-delay: 0.1s;">
+                        <div class="box-icon">🎯</div>
+                        <div class="box-title">INPUT</div>
+                        <div class="box-subtitle">Query Validation</div>
+                        <div class="box-stats">
+                            <span class="stat-badge">POST /api/scrape</span>
+                            <span class="stat-badge">⚡ INSTANT</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-vertical">⬇</div>
+
+                <!-- PARALLEL SCRAPING -->
+                <div class="flow-row">
+                    <div class="parallel-container">
+                        <div class="flow-box" style="animation-delay: 0.3s;">
+                            <div class="box-icon">📘</div>
+                            <div class="box-title">META ADS</div>
+                            <div class="box-subtitle">Facebook Ads Library</div>
+                            <div class="metrics-inline">
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">6</div>
+                                    <div class="metric-label-inline">Scrolls</div>
+                                </div>
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">20</div>
+                                    <div class="metric-label-inline">Leads</div>
+                                </div>
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">25s</div>
+                                    <div class="metric-label-inline">Time</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="arrow-horizontal">⚡</div>
+
+                        <div class="flow-box" style="animation-delay: 0.3s;">
+                            <div class="box-icon">🔍</div>
+                            <div class="box-title">GOOGLE</div>
+                            <div class="box-subtitle">Search Results</div>
+                            <div class="metrics-inline">
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">2</div>
+                                    <div class="metric-label-inline">Pages</div>
+                                </div>
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">15</div>
+                                    <div class="metric-label-inline">Leads</div>
+                                </div>
+                                <div class="metric-inline">
+                                    <div class="metric-value-inline">15s</div>
+                                    <div class="metric-label-inline">Time</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="merge-arrow">
+                    <div>⬊</div>
+                    <div>⬋</div>
+                </div>
+
+                <!-- DEDUPLICATION -->
+                <div class="flow-row">
+                    <div class="flow-box wide" style="animation-delay: 0.5s;">
+                        <div class="box-icon">🔄</div>
+                        <div class="box-title">DEDUPLICATION</div>
+                        <div class="box-subtitle">Set-Based URL Filtering</div>
+                        <div class="box-stats">
+                            <span class="stat-badge">~35 Raw → 30-35 Unique</span>
+                            <span class="stat-badge">⚡ O(n)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-vertical">⬇</div>
+
+                <!-- ANALYSIS -->
+                <div class="flow-row">
+                    <div class="flow-box wide" style="animation-delay: 0.7s;">
+                        <div class="box-icon">🔬</div>
+                        <div class="box-title">DEEP ANALYSIS</div>
+                        <div class="box-subtitle">13+ Metric Extraction</div>
+                        <div class="metrics-inline">
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">📧</div>
+                                <div class="metric-label-inline">Emails</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">📱</div>
+                                <div class="metric-label-inline">Phones</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">📝</div>
+                                <div class="metric-label-inline">Forms</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">🎯</div>
+                                <div class="metric-label-inline">CTAs</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">✍️</div>
+                                <div class="metric-label-inline">Copy</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline">😊</div>
+                                <div class="metric-label-inline">Sentiment</div>
+                            </div>
+                        </div>
+                        <div class="box-stats" style="margin-top: 15px; justify-content: center;">
+                            <span class="stat-badge">Batch: 10 leads</span>
+                            <span class="stat-badge">Timeout: 8s</span>
+                            <span class="stat-badge">Total: ~20s</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-vertical">⬇</div>
+
+                <!-- SORTING -->
+                <div class="flow-row">
+                    <div class="flow-box wide" style="animation-delay: 0.9s;">
+                        <div class="box-icon">📊</div>
+                        <div class="box-title">SORTING</div>
+                        <div class="box-subtitle">Quality-Based Prioritization</div>
+                        <div class="box-stats">
+                            <span class="stat-badge">Lead Score: 10 → 0</span>
+                            <span class="stat-badge">🚫 Social Filtered</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="arrow-vertical">⬇</div>
+
+                <!-- OUTPUT -->
+                <div class="flow-row">
+                    <div class="flow-box wide final" style="animation-delay: 1.1s;">
+                        <div class="box-icon">🎉</div>
+                        <div class="box-title">OUTPUT</div>
+                        <div class="box-subtitle">JSON Response + Frontend Display</div>
+                        <div class="metrics-inline">
+                            <div class="metric-inline">
+                                <div class="metric-value-inline" style="color: #fff;">30-35</div>
+                                <div class="metric-label-inline" style="color: rgba(255,255,255,0.7);">Leads</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline" style="color: #fff;">30%</div>
+                                <div class="metric-label-inline" style="color: rgba(255,255,255,0.7);">w/ Email</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline" style="color: #fff;">25%</div>
+                                <div class="metric-label-inline" style="color: rgba(255,255,255,0.7);">w/ Phone</div>
+                            </div>
+                            <div class="metric-inline">
+                                <div class="metric-value-inline" style="color: #fff;">45-60s</div>
+                                <div class="metric-label-inline" style="color: rgba(255,255,255,0.7);">Total Time</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TIMELINE DETTAGLIATA -->
+        <div class="timeline-section">
+            <div class="section-title">⏱ DETAILED TIMELINE</div>
+            
+            <div class="timeline">
+                <!-- STEP 1 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">1</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">🎯</div>
+                            <div class="timeline-title">INPUT & VALIDATION</div>
+                        </div>
+                        <div class="timeline-description">
+                            User submits search query via web interface. Backend validates input and initializes scraping engines.
+                        </div>
+                        <div class="timeline-code">
+POST /api/scrape { "query": "consulenza aziendale" }
+→ Validation check
+→ Async scrape_all_platforms(query)</div>
+                        <div class="timeline-details">
+                            ✓ Query validated | ⚡ Instant response | 🚀 Engines activated
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 2 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">2</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">⚡</div>
+                            <div class="timeline-title">PARALLEL SCRAPING</div>
+                        </div>
+                        <div class="timeline-description">
+                            Two Playwright browsers work simultaneously: Meta Ads Library (6 scrolls, 1200px each) and Google Search (2 pages). Extract external links, decode redirects, track ad sources.
+                        </div>
+                        <div class="timeline-code">
+// Meta: 20 leads × 25s
+// Google: 15 leads × 15s
+→ Total: ~35 raw leads with platform attribution</div>
+                        <div class="timeline-details">
+                            📘 Meta: 20 leads | 🔍 Google: 15 leads | ⏱ 25-30s total
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 3 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">3</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">🔄</div>
+                            <div class="timeline-title">DEDUPLICATION</div>
+                        </div>
+                        <div class="timeline-description">
+                            Set-based URL filtering removes duplicates across platforms. If same URL appears multiple times, only first occurrence is kept.
+                        </div>
+                        <div class="timeline-code">
+seen_urls = set()
+for lead in all_leads:
+    if lead['url'] not in seen_urls:
+        unique_leads.append(lead)</div>
+                        <div class="timeline-details">
+                            ✓ 30-35 unique leads | ⚡ O(n) complexity | 🎯 Ready for analysis
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 4 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">4</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">🔬</div>
+                            <div class="timeline-title">DEEP ANALYSIS</div>
+                        </div>
+                        <div class="timeline-description">
+                            Each landing page analyzed for: emails (regex), phones (IT patterns), contact links, forms, CTAs, copy quality, sentiment (0-10), tone (commercial/neutral), professionalism, persuasiveness. Lead score formula: emails(3) + phones(3) + contacts(2) + form(2) + CTA(1) + quality(1) = max 10/10.
+                        </div>
+                        <div class="timeline-code">
+Batch processing: 10 leads × 8s timeout
+→ 3 batches = ~24s total
+→ 13+ metrics per lead</div>
+                        <div class="timeline-details">
+                            📊 13+ metrics | 🔍 Batch: 10 leads | ⏱ 20-25s total
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 5 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">5</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">📊</div>
+                            <div class="timeline-title">SORTING & FILTERING</div>
+                        </div>
+                        <div class="timeline-description">
+                            Leads sorted by lead_score (descending). Best quality leads (with email + phone) appear first. Blocklist applied: facebook.com, instagram.com, forms.gle, typeform.com, bit.ly, /login paths.
+                        </div>
+                        <div class="timeline-code">
+final_leads.sort(key=lambda x: x['lead_score'], reverse=True)
+→ Sorted: 10/10 → 0/10</div>
+                        <div class="timeline-details">
+                            🎯 Sorted by quality | 🚫 Social filtered | ⚡ Instant
+                        </div>
+                    </div>
+                </div>
+
+                <!-- STEP 6 -->
+                <div class="timeline-item">
+                    <div class="timeline-marker">6</div>
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <div class="timeline-icon">🎉</div>
+                            <div class="timeline-title">RESPONSE & DISPLAY</div>
+                        </div>
+                        <div class="timeline-description">
+                            JSON response sent to frontend. UI renders: stats cards (total, email count, phone count, avg score), lead cards (platform badge, score, ad source link, URL, contacts, metrics), export buttons (CSV/JSON).
+                        </div>
+                        <div class="timeline-code">
+{
+  "success": true,
+  "count": 32,
+  "leads": [{ ...13+ fields... }]
+}</div>
+                        <div class="timeline-details">
+                            📦 JSON response | 🎨 UI rendered | 📥 Export ready | ✅ Complete
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
